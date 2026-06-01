@@ -11,12 +11,14 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
-# Force test settings before any app import.
-os.environ.setdefault("DATABASE_URL", "sqlite:///./_test_smartpark.db")
-os.environ.setdefault("JWT_SECRET", "test-secret")
-os.environ.setdefault("DEVICE_API_KEY", "test-device-key")
-os.environ.setdefault("ADMIN_PHONE", "+998900000000")
-os.environ.setdefault("ADMIN_PASSWORD", "admin12345")
+# Force test settings before any app import. These override any inherited env
+# (e.g. a parent shell that has DEVICE_API_KEY exported) so the test suite is
+# fully hermetic.
+os.environ["DATABASE_URL"] = "sqlite:///./_test_smartpark.db"
+os.environ["JWT_SECRET"] = "test-secret"
+os.environ["DEVICE_API_KEY"] = "test-device-key"
+os.environ["ADMIN_PHONE"] = "+998900000000"
+os.environ["ADMIN_PASSWORD"] = "admin12345"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -25,6 +27,7 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 
 # Import after env is set so settings are read correctly.
 from app import database as db_module  # noqa: E402
+from app import models  # noqa: E402,F401  ensures all ORM classes register with Base
 from app.database import Base  # noqa: E402
 
 

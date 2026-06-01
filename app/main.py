@@ -7,8 +7,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import database as db_module
 from app.config import get_settings
-from app.database import SessionLocal
 from app.routers import (
     admin as admin_router,
     auth as auth_router,
@@ -27,7 +27,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 def _bootstrap_admin() -> None:
     """Create the bootstrap admin user from settings if missing."""
     settings = get_settings()
-    db = SessionLocal()
+    # Resolve SessionLocal at call time so test fixtures can monkeypatch it.
+    db = db_module.SessionLocal()
     try:
         user_service.ensure_bootstrap_admin(db, settings.admin_phone, settings.admin_password)
         logger.info("bootstrap admin ensured for phone=%s", settings.admin_phone)

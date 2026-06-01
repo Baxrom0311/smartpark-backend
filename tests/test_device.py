@@ -120,3 +120,71 @@ def test_device_does_not_overwrite_reserved(client):
 
     refreshed = client.get(f"/api/parking-lots/{lot['id']}/slots").json()[0]
     assert refreshed["status"] == "reserved"
+
+
+def test_device_resolves_lot_via_sensor_id_prefix(client):
+    """Per PROJECT_BRIEF, ESP32 only sends device_id+sensors. The backend
+    must resolve the lot via parking_slots.sensor_id prefix once initial
+    sightings have linked the slots to the device.
+    """
+    lot = _seed_lot(client, slot_count=2)
+    headers = {"X-Device-Key": "test-device-key"}
+    device_id = "esp32_seed"
+
+    # First call carries lot_id so the backend can bind sensor_id on each slot.
+    first = client.post(
+        "/api/device/sensor-data",
+        json={
+            "device_id": device_id,
+            "lot_id": lot["id"],
+            "sensors": [
+                {"slot_number": 1, "distance_cm": 5.2, "is_occupied": True},
+                {"slot_number": 2, "distance_cm": 5.0, "is_occupied": True},
+            ],
+        },
+        headers=headers,
+    )
+    assert first.status_code == 200, first.text
+
+    # Subsequent call omits lot_id — must still update the right slots.
+    second = client.post(
+        "/api/device/sensor-data",
+        json={
+            "device_id": device_id,
+            "sensors": [
+                {"slot_number": 1, "distance_cm": 200.0, "is_occupied": False},
+                {"slot_number": 2, "distance_cm": 5.0, "is_occupied": True},
+            ],
+        },
+        headers=headers,
+    )
+    assert second.status_code == 200, second.text
+    body = second.json()
+    assert body["accepted"] == 2
+    assert body["updated"] == 1  # slot 1 flipped occupied → free
+    assert body["unknown_slots"] == []
+
+    slots = client.get(f"/api/parking-lots/{lot['id']}/slots").json()
+    by_num = {s["slot_number"]: s for s in slots}
+    assert by_num[1]["status"] == "free"
+    assert by_num[2]["status"] == "occupied"
+
+
+def test_device_unknown_device_id_returns_404(client):
+    """If the device is not registered to any slot (no lot_id, no matching
+    sensor_id prefix), the request must be rejected with 404.
+    """
+    _seed_lot(client, slot_count=1)
+    headers = {"X-Device-Key": "test-device-key"}
+
+    resp = client.post(
+        "/api/device/sensor-data",
+        json={
+            "device_id": "ghost_device",
+            "sensors": [
+                {"slot_number": 1, "distance_cm": 5.0, "is_occupied": True},
+            ],
+        },
+        headers=headers,
+    )
+    assert resp.status_code == 404

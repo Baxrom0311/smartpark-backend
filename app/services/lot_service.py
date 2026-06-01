@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import List, Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.models.enums import SlotStatus, UserRole
@@ -110,7 +110,7 @@ def list_lots_with_counts(db: Session) -> List[LotPublicOut]:
             func.count(ParkingSlot.id).label("total_slots"),
             func.coalesce(
                 func.sum(
-                    func.case(
+                    case(
                         (ParkingSlot.status == SlotStatus.FREE.value, 1),
                         else_=0,
                     )
@@ -119,7 +119,7 @@ def list_lots_with_counts(db: Session) -> List[LotPublicOut]:
             ).label("free_slots"),
             func.coalesce(
                 func.sum(
-                    func.case(
+                    case(
                         (ParkingSlot.status == SlotStatus.OCCUPIED.value, 1),
                         else_=0,
                     )
@@ -128,7 +128,7 @@ def list_lots_with_counts(db: Session) -> List[LotPublicOut]:
             ).label("occupied_slots"),
             func.coalesce(
                 func.sum(
-                    func.case(
+                    case(
                         (ParkingSlot.status == SlotStatus.RESERVED.value, 1),
                         else_=0,
                     )
