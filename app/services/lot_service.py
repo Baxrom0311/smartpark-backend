@@ -162,8 +162,42 @@ def list_lots_with_counts(db: Session) -> List[LotPublicOut]:
 
 
 def get_lot_with_counts(db: Session, lot_id: int) -> Optional[LotPublicOut]:
-    """Single-lot variant of list_lots_with_counts (used by owner stats)."""
-    for entry in list_lots_with_counts(db):
-        if entry.id == lot_id:
-            return entry
-    return None
+    """Single lot with computed slot counts, queried directly by ID."""
+    stmt = (
+        select(
+            ParkingLot.id,
+            ParkingLot.name,
+            ParkingLot.address,
+            ParkingLot.hourly_rate,
+            func.count(ParkingSlot.id).label("total_slots"),
+            func.coalesce(
+                func.sum(case((ParkingSlot.status == SlotStatus.FREE.value, 1), else_=0)), 0
+            ).label("free_slots"),
+            func.coalesce(
+                func.sum(case((ParkingSlot.status == SlotStatus.OCCUPIED.value, 1), else_=0)), 0
+            ).label("occupied_slots"),
+            func.coalesce(
+                func.sum(case((ParkingSlot.status == SlotStatus.RESERVED.value, 1), else_=0)), 0
+            ).label("reserved_slots"),
+        )
+        .select_from(ParkingLot)
+        .outerjoin(
+            ParkingSlot,
+            (ParkingSlot.lot_id == ParkingLot.id) & (ParkingSlot.is_active.is_(True)),
+        )
+        .where(ParkingLot.id == lot_id)
+        .group_by(ParkingLot.id)
+    )
+    row = db.execute(stmt).one_or_none()
+    if row is None:
+        return None
+    return LotPublicOut(
+        id=row.id,
+        name=row.name,
+        address=row.address,
+        hourly_rate=row.hourly_rate,
+        total_slots=int(row.total_slots or 0),
+        free_slots=int(row.free_slots or 0),
+        occupied_slots=int(row.occupied_slots or 0),
+        reserved_slots=int(row.reserved_slots or 0),
+    )

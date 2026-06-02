@@ -122,10 +122,8 @@ def end_reservation(db: Session, *, reservation_id: int, user_id: Optional[int] 
     elapsed = (now - res.start_time).total_seconds()
     if elapsed < 0:
         elapsed = 0
-    # Bill in whole-hour increments, rounded up. Minimum 1 hour if any time elapsed.
+    # Bill in whole-hour increments, rounded up (minimum 1 hour if any time elapsed).
     hours = math.ceil(elapsed / 3600.0) if elapsed > 0 else 0
-    if elapsed > 0 and hours == 0:
-        hours = 1
     total_cost = hours * lot.hourly_rate
 
     res.end_time = now
