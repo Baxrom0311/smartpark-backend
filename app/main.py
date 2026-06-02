@@ -73,7 +73,7 @@ def create_app() -> FastAPI:
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
-    @app.get("/simulator", tags=["meta"])
+    @app.get("/api/simulator", tags=["meta"])
     def get_simulator() -> FileResponse:
         return FileResponse(os.path.join(static_dir, "simulator.html"))
 
