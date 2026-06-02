@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app import database as db_module
 from app.config import get_settings
@@ -61,9 +64,18 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    static_dir = os.path.join(os.path.dirname(__file__), "static")
+    if not os.path.exists(static_dir):
+        os.makedirs(static_dir)
+    app.mount("/static", StaticFiles(directory=static_dir), name="static")
+
     @app.get("/health", tags=["meta"])
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/simulator", tags=["meta"])
+    def get_simulator() -> FileResponse:
+        return FileResponse(os.path.join(static_dir, "simulator.html"))
 
     app.include_router(auth_router.router)
     app.include_router(admin_router.router)

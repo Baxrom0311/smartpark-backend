@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartPark Sensor Simulator</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-primary: #0b0f19;
+            --bg-secondary: rgba(17, 24, 39, 0.7);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --accent-primary: #3b82f6; /* Blue */
+            --accent-glow: rgba(59, 130, 246, 0.5);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --success: #10b981;
+            --success-glow: rgba(16, 185, 129, 0.4);
+            --danger: #ef4444;
+            --danger-glow: rgba(239, 68, 68, 0.4);
+            --warning: #f59e0b;
+            --font-main: 'Outfit', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(29, 78, 216, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            line-height: 1.5;
+        }
+
+        header {
+            padding: 2rem 1.5rem;
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .logo-section h1 {
+            font-size: 1.75rem;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            background: linear-gradient(135deg, #60a5fa 0%, #34d399 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo-section p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .status-badge {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            padding: 0.35rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.1);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--success);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 0.6; }
+            50% { transform: scale(1.1); opacity: 1; box-shadow: 0 0 8px var(--success); }
+            100% { transform: scale(0.9); opacity: 0.6; }
+        }
+
+        main {
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+            flex-grow: 1;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 900px) {
+            main {
+                grid-template-columns: 2fr 1fr;
+            }
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .section-title svg {
+            color: var(--accent-primary);
+        }
+
+        /* Settings grid */
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (min-width: 600px) {
+            .settings-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .form-group label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+
+        .form-input {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-main);
+            padding: 0.6rem 0.8rem;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        /* Slots Grid */
+        .slots-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        @media (min-width: 600px) {
+            .slots-container {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .slot-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .slot-card.occupied-active {
+            background: rgba(239, 68, 68, 0.03);
+            border-color: rgba(239, 68, 68, 0.2);
+            box-shadow: inset 0 0 15px rgba(239, 68, 68, 0.02);
+        }
+
+        .slot-card.free-active {
+            background: rgba(16, 185, 129, 0.03);
+            border-color: rgba(16, 185, 129, 0.2);
+            box-shadow: inset 0 0 15px rgba(16, 185, 129, 0.02);
+        }
+
+        .slot-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .slot-number {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--text-main);
+        }
+
+        .slot-pill {
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .slot-pill.occupied {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.1);
+        }
+
+        .slot-pill.free {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.1);
+        }
+
+        /* Toggle switches styling */
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .toggle-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* Beautiful Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--border-color);
+            transition: .3s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--accent-primary);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+
+        input:checked + .slider.danger-switch {
+            background-color: var(--danger);
+            box-shadow: 0 0 10px var(--danger-glow);
+        }
+
+        /* Distance slider styling */
+        .slider-control {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .slider-val {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .range-input {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+        }
+
+        .range-input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            cursor: pointer;
+            box-shadow: 0 0 8px var(--accent-glow);
+            transition: transform 0.1s;
+        }
+
+        .range-input::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Action buttons */
+        .btn-group {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            font-family: var(--font-main);
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: white;
+            border: none;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+            border: none;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-success:hover {
+            background: #059669;
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        /* Sidebar Column: Auto Simulator & Terminal */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .sim-control {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .terminal-container {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .terminal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .terminal-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .terminal-body {
+            background: #05070c;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: #34d399; /* Green text */
+            height: 280px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+        }
+
+        /* Toast notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .toast {
+            background: rgba(17, 24, 39, 0.9);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.75rem 1.25rem;
+            color: var(--text-main);
+            font-size: 0.85rem;
+            font-weight: 500;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            animation: slideIn 0.3s ease forwards;
+            backdrop-filter: blur(8px);
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .toast.success { border-left: 4px solid var(--success); }
+        .toast.error { border-left: 4px solid var(--danger); }
+        .toast.info { border-left: 4px solid var(--accent-primary); }
+
+        footer {
+            padding: 2rem 1.5rem;
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border-color);
+            margin-top: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-section">
+            <h1>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+                SmartPark Simulator
+            </h1>
+            <p>ESP32 datchiklaridan sun'iy ma'lumot jo'natish paneli</p>
+        </div>
+        <div class="status-badge" id="connection-status">
+            <span class="status-dot"></span>
+            <span>Tizim Onlayn</span>
+        </div>
+    </header>
+
+    <main>
+        <!-- Chap tomondagi asosiy sozlashlar va slotlar -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            
+            <!-- Sozlashlar kartasi -->
+            <div class="card">
+                <h2 class="section-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    Ulanish Sozlamalari
+                </h2>
+                <div class="settings-grid">
+                    <div class="form-group">
+                        <label for="setting-url">API Endpoint URL</label>
+                        <input type="text" id="setting-url" class="form-input" value="/api/device/sensor-data">
+                    </div>
+                    <div class="form-group">
+                        <label for="setting-key">Device API Key (X-Device-Key)</label>
+                        <input type="password" id="setting-key" class="form-input" value="smartpark-esp32-secure-token-2026">
+                    </div>
+                    <div class="form-group">
+                        <label for="setting-id">Device ID</label>
+                        <input type="text" id="setting-id" class="form-input" value="esp32_001">
+                    </div>
+                    <div class="form-group" style="justify-content: flex-end;">
+                        <div class="toggle-row" style="padding-bottom: 0.5rem;">
+                            <span class="toggle-label" style="font-size: 0.8rem;">O'zgarish bilan avtomatik yuborish</span>
+                            <label class="switch">
+                                <input type="checkbox" id="setting-autosend" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slotlar ro'yxati -->
+            <div class="card">
+                <h2 class="section-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+                    Parking Slotlar Simulyatsiyasi
+                </h2>
+                
+                <div class="slots-container">
+                    
+                    <!-- Slot 1 -->
+                    <div class="slot-card free-active" id="slot-card-1">
+                        <div class="slot-header">
+                            <span class="slot-number">Slot #1</span>
+                            <span class="slot-pill free" id="slot-pill-1">Bo'sh</span>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">Mashina bor (Occupied)</span>
+                            <label class="switch">
+                                <input type="checkbox" class="slot-toggle" data-slot="1" id="slot-occ-1">
+                                <span class="slider danger-switch"></span>
+                            </label>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">Datchik o'chirilgan (999 cm)</span>
+                            <label class="switch">
+                                <input type="checkbox" class="slot-timeout-toggle" data-slot="1" id="slot-time-1">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="slider-control" id="slider-control-1">
+                            <div class="slider-header">
+                                <span>Masofa</span>
+                                <span class="slider-val"><span id="slot-dist-val-1">150.0</span> cm</span>
+                            </div>
+                            <input type="range" class="range-input slot-distance-slider" data-slot="1" id="slot-dist-1" min="2" max="150" value="150" step="0.5">
+                        </div>
+                    </div>
+
+                    <!-- Slot 2 -->
+                    <div class="slot-card free-active" id="slot-card-2">
+                        <div class="slot-header">
+                            <span class="slot-number">Slot #2</span>
+                            <span class="slot-pill free" id="slot-pill-2">Bo'sh</span>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">Mashina bor (Occupied)</span>
+                            <label class="switch">
+                                <input type="checkbox" class="slot-toggle" data-slot="2" id="slot-occ-2">
+                                <span class="slider danger-switch"></span>
+                            </label>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">Datchik o'chirilgan (999 cm)</span>
+                            <label class="switch">
+                                <input type="checkbox" class="slot-timeout-toggle" data-slot="2" id="slot-time-2">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="slider-control" id="slider-control-2">
+                            <div class="slider-header">
+                                <span>Masofa</span>
+                                <span class="slider-val"><span id="slot-dist-val-2">150.0</span> cm</span>
+                            </div>
+                            <input type="range" class="range-input slot-distance-slider" data-slot="2" id="slot-dist-2" min="2" max="150" value="150" step="0.5">
+                        </div>
+                    </div>
+
+                    <!-- Slot 3 -->
+                    <div class="slot-card free-active" id="slot-card-3">
+                        <div class="slot-header">
+                            <span class="slot-number">Slot #3</span>
+                            <span class="slot-pill free" id="slot-pill-3">Bo'sh</span>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">Mashina bor (Occupied)</span>
+                            <label class="switch">
+                                <input type="checkbox" class="slot-toggle" data-slot="3" id="slot-occ-3">
+                                <span class="slider danger-switch"></span>
+                            </label>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">Datchik o'chirilgan (999 cm)</span>
+                            <label class="switch">
+                                <input type="checkbox" class="slot-timeout-toggle" data-slot="3" id="slot-time-3">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="slider-control" id="slider-control-3">
+                            <div class="slider-header">
+                                <span>Masofa</span>
+                                <span class="slider-val"><span id="slot-dist-val-3">150.0</span> cm</span>
+                            </div>
+                            <input type="range" class="range-input slot-distance-slider" data-slot="3" id="slot-dist-3" min="2" max="150" value="150" step="0.5">
+                        </div>
+                    </div>
+
+                    <!-- Slot 4 -->
+                    <div class="slot-card free-active" id="slot-card-4">
+                        <div class="slot-header">
+                            <span class="slot-number">Slot #4</span>
+                            <span class="slot-pill free" id="slot-pill-4">Bo'sh</span>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">Mashina bor (Occupied)</span>
+                            <label class="switch">
+                                <input type="checkbox" class="slot-toggle" data-slot="4" id="slot-occ-4">
+                                <span class="slider danger-switch"></span>
+                            </label>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">Datchik o'chirilgan (999 cm)</span>
+                            <label class="switch">
+                                <input type="checkbox" class="slot-timeout-toggle" data-slot="4" id="slot-time-4">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="slider-control" id="slider-control-4">
+                            <div class="slider-header">
+                                <span>Masofa</span>
+                                <span class="slider-val"><span id="slot-dist-val-4">150.0</span> cm</span>
+                            </div>
+                            <input type="range" class="range-input slot-distance-slider" data-slot="4" id="slot-dist-4" min="2" max="150" value="150" step="0.5">
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-secondary" id="btn-reset">Asliga qaytarish (Reset)</button>
+                    <button class="btn btn-primary" id="btn-send">Hozir yuborish (Send Post)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- O'ng tomondagi simulyator va terminal -->
+        <div class="sidebar">
+            
+            <!-- Avtomatik simulyatsiya boshqaruvi -->
+            <div class="card">
+                <h2 class="section-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                    Avtomat Rejim (Simulyator)
+                </h2>
+                <div class="sim-control">
+                    <p style="font-size: 0.85rem; color: var(--text-muted);">
+                        Ushbu rejim yoqilganda, belgilangan soniyada bir marta parkovka joylarining bandligi tasodifiy (random) o'zgarib turadi. Taqdimotlar uchun juda mos!
+                    </p>
+                    <div class="form-group">
+                        <label for="sim-interval">Interval (soniya)</label>
+                        <input type="number" id="sim-interval" class="form-input" min="1" max="60" value="3">
+                    </div>
+                    <button class="btn btn-success" id="btn-sim-start">Simulyatsiyani Boshlash</button>
+                </div>
+            </div>
+
+            <!-- Terminal loglari -->
+            <div class="card terminal-container">
+                <div class="terminal-header">
+                    <span class="terminal-title">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                        Yuborilgan Payload Log
+                    </span>
+                    <button style="background:none; border:none; color: var(--text-muted); cursor:pointer; font-size:0.75rem;" id="btn-clear-log">Tozalash</button>
+                </div>
+                <div class="terminal-body" id="terminal-log">Simulator tayyor. Post yuborishni kuting...</div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast-container" id="toast-box"></div>
+
+    <footer>
+        <p>SmartPark System © 2026. Mock Simulator developed with premium visual experience.</p>
+    </footer>
+
+    <script>
+        // DOM elementlar
+        const slotConfigs = [1, 2, 3, 4];
+        const THRESHOLD = 12.0; // 12.0 cm
+        
+        let simIntervalId = null;
+        let isSimulating = false;
+
+        // Toast funksiyasi
+        function showToast(message, type = 'info') {
+            const box = document.getElementById('toast-box');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            box.appendChild(toast);
+            setTimeout(() => {
+                toast.style.animation = 'slideIn 0.3s ease reverse forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Terminalga log yozish
+        function logToTerminal(message, type = 'info') {
+            const terminal = document.getElementById('terminal-log');
+            const date = new Date().toLocaleTimeString();
+            const prefix = `[${date}] `;
+            
+            let color = '#34d399'; // green for normal
+            if (type === 'error') color = '#ef4444'; // red
+            if (type === 'warning') color = '#f59e0b'; // orange
+            if (type === 'info') color = '#60a5fa'; // blue
+            
+            terminal.innerHTML = `<span style="color: ${color}">${prefix}${message}</span>\n` + terminal.innerHTML;
+        }
+
+        // Slotlarni o'zgartirganda kartalarni yangilash
+        function updateSlotUI(slotNum) {
+            const occChbox = document.getElementById(`slot-occ-${slotNum}`);
+            const timeoutChbox = document.getElementById(`slot-time-${slotNum}`);
+            const distSlider = document.getElementById(`slot-dist-${slotNum}`);
+            const distVal = document.getElementById(`slot-dist-val-${slotNum}`);
+            const card = document.getElementById(`slot-card-${slotNum}`);
+            const pill = document.getElementById(`slot-pill-${slotNum}`);
+            const sliderControl = document.getElementById(`slider-control-${slotNum}`);
+
+            // Agar datchik o'chirilgan bo'lsa
+            if (timeoutChbox.checked) {
+                occChbox.disabled = true;
+                distSlider.disabled = true;
+                sliderControl.style.opacity = '0.3';
+                
+                pill.textContent = 'O\'chirilgan';
+                pill.className = 'slot-pill';
+                pill.style.background = 'rgba(156, 163, 175, 0.15)';
+                pill.style.color = '#9ca3af';
+                pill.style.border = '1px solid rgba(156, 163, 175, 0.2)';
+                
+                card.className = 'slot-card';
+                distVal.textContent = '999.0';
+            } else {
+                occChbox.disabled = false;
+                distSlider.disabled = false;
+                sliderControl.style.opacity = '1';
+
+                const isOccupied = occChbox.checked;
+                distVal.textContent = parseFloat(distSlider.value).toFixed(1);
+
+                if (isOccupied) {
+                    pill.textContent = 'Band';
+                    pill.className = 'slot-pill occupied';
+                    card.className = 'slot-card occupied-active';
+                } else {
+                    pill.textContent = 'Bo\'sh';
+                    pill.className = 'slot-pill free';
+                    card.className = 'slot-card free-active';
+                }
+            }
+        }
+
+        // Barcha slot UI-larni yangilash
+        function updateAllUI() {
+            slotConfigs.forEach(updateSlotUI);
+        }
+
+        // Event listenerlar sozlash
+        slotConfigs.forEach(num => {
+            const occ = document.getElementById(`slot-occ-${num}`);
+            const timeout = document.getElementById(`slot-time-${num}`);
+            const slider = document.getElementById(`slot-dist-${num}`);
+
+            // Masofa o'zgarganda
+            slider.addEventListener('input', () => {
+                // Agar masofa threshold'dan kichik bo'lsa avtomat occupied qiladi
+                if (parseFloat(slider.value) < THRESHOLD) {
+                    occ.checked = true;
+                } else {
+                    occ.checked = false;
+                }
+                updateSlotUI(num);
+                autoSend();
+            });
+
+            // Bandlik o'zgarganda masofani moslaydi
+            occ.addEventListener('change', () => {
+                if (occ.checked) {
+                    slider.value = 5.0; // 5 cm band
+                } else {
+                    slider.value = 150.0; // 150 cm bo'sh
+                }
+                updateSlotUI(num);
+                autoSend();
+            });
+
+            // Datchik o'chirilganda
+            timeout.addEventListener('change', () => {
+                updateSlotUI(num);
+                autoSend();
+            });
+        });
+
+        // Hujjatni yig'ish (Payload yasash)
+        function buildPayload() {
+            const deviceId = document.getElementById('setting-id').value;
+            const sensors = [];
+
+            slotConfigs.forEach(num => {
+                const occChbox = document.getElementById(`slot-occ-${num}`);
+                const timeoutChbox = document.getElementById(`slot-time-${num}`);
+                const distSlider = document.getElementById(`slot-dist-${num}`);
+
+                let dist = parseFloat(distSlider.value);
+                let isOccupied = occChbox.checked;
+
+                if (timeoutChbox.checked) {
+                    dist = 999.0;
+                    isOccupied = false;
+                }
+
+                sensors.push({
+                    slot_number: num,
+                    distance_cm: Math.round(dist * 10) / 10,
+                    is_occupied: isOccupied
+                });
+            });
+
+            return {
+                device_id: deviceId,
+                sensors: sensors
+            };
+        }
+
+        // Ma'lumotlarni yuborish (POST HTTP)
+        async function sendSensorData() {
+            const url = document.getElementById('setting-url').value;
+            const key = document.getElementById('setting-key').value;
+            const payload = buildPayload();
+
+            logToTerminal(`POST yuborilmoqda: ${url}\nPayload: ${JSON.stringify(payload, null, 2)}`, 'info');
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Device-Key': key
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    logToTerminal(`Server javobi (200 OK):\n${JSON.stringify(data, null, 2)}`, 'success');
+                    showToast("Ma'lumot yuborildi!", 'success');
+                } else {
+                    const errorText = await response.text();
+                    logToTerminal(`Server xatosi (${response.status}):\n${errorText}`, 'error');
+                    showToast(`Xato: ${response.status}`, 'error');
+                }
+            } catch (err) {
+                logToTerminal(`Tarmoq xatosi: ${err.message}`, 'error');
+                showToast("Tarmoq ulanishida xato!", 'error');
+            }
+        }
+
+        // Avtomat yuborish
+        function autoSend() {
+            const autosend = document.getElementById('setting-autosend').checked;
+            if (autosend && !isSimulating) {
+                sendSensorData();
+            }
+        }
+
+        // Reset tugmasi
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            slotConfigs.forEach(num => {
+                document.getElementById(`slot-occ-${num}`).checked = false;
+                document.getElementById(`slot-time-${num}`).checked = false;
+                document.getElementById(`slot-dist-${num}`).value = 150.0;
+            });
+            updateAllUI();
+            showToast("Barcha sozlamalar reset qilindi", 'info');
+            autoSend();
+        });
+
+        // Hozir yuborish tugmasi
+        document.getElementById('btn-send').addEventListener('click', sendSensorData);
+
+        // Terminalni tozalash
+        document.getElementById('btn-clear-log').addEventListener('click', () => {
+            document.getElementById('terminal-log').textContent = "Log tozalandi.";
+        });
+
+        // Simulyator funksiyalari
+        function runSimulationStep() {
+            // Har safar 1 yoki 2 ta tasodifiy slotni tanlab o'zgartiradi
+            const numChanges = Math.floor(Math.random() * 2) + 1;
+            
+            for (let i = 0; i < numChanges; i++) {
+                const randomSlot = slotConfigs[Math.floor(Math.random() * slotConfigs.length)];
+                const occ = document.getElementById(`slot-occ-${randomSlot}`);
+                const timeout = document.getElementById(`slot-time-${randomSlot}`);
+                const slider = document.getElementById(`slot-dist-${randomSlot}`);
+
+                // Timeout o'chirilgan bo'lishini ta'minlash
+                timeout.checked = false;
+
+                // Holatni o'zgartiramiz
+                occ.checked = !occ.checked;
+                if (occ.checked) {
+                    slider.value = (Math.random() * 8 + 2).toFixed(1); // 2 - 10 cm orasi
+                } else {
+                    slider.value = (Math.random() * 30 + 120).toFixed(1); // 120 - 150 cm orasi
+                }
+                
+                updateSlotUI(randomSlot);
+            }
+
+            // Simulyatsiyada har doim yuboradi
+            sendSensorData();
+        }
+
+        // Simulyatsiyani yoqish/o'chirish
+        document.getElementById('btn-sim-start').addEventListener('click', () => {
+            const btn = document.getElementById('btn-sim-start');
+            const intervalInput = document.getElementById('sim-interval');
+
+            if (isSimulating) {
+                // To'xtatamiz
+                clearInterval(simIntervalId);
+                simIntervalId = null;
+                isSimulating = false;
+                btn.textContent = "Simulyatsiyani Boshlash";
+                btn.className = "btn btn-success";
+                intervalInput.disabled = false;
+                showToast("Simulyatsiya to'xtatildi", 'info');
+            } else {
+                // Boshlaymiz
+                const intervalSec = parseFloat(intervalInput.value) || 3;
+                isSimulating = true;
+                intervalInput.disabled = true;
+                btn.textContent = "Simulyatsiyani To'xtatish";
+                btn.className = "btn btn-primary"; /* toggle to stopping state colors */
+                btn.style.background = '#ef4444';
+                btn.style.boxShadow = '0 4px 15px rgba(239, 68, 68, 0.3)';
+                
+                showToast("Simulyatsiya boshlandi", 'success');
+                runSimulationStep(); // Birinchi qadam
+                
+                simIntervalId = setInterval(runSimulationStep, intervalSec * 1000);
+            }
+        });
+
+        // Boshlang'ich yuklanish
+        updateAllUI();
+    </script>
+</body>
+</html>
