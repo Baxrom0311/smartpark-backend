@@ -45,3 +45,4 @@ class SlotOut(BaseModel):
     status: str
     is_active: bool
     updated_at: datetime
+    last_distance_cm: Optional[float] = None

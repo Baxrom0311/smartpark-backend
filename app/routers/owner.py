@@ -21,7 +21,7 @@ from app.services import lot_service, reservation_service, slot_service
 router = APIRouter(
     prefix="/api/owner",
     tags=["owner"],
-    dependencies=[Depends(require_role(UserRole.OWNER.value))],
+    dependencies=[Depends(require_role(UserRole.OWNER.value, UserRole.ADMIN.value))],
 )
 
 

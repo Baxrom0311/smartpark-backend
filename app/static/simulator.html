@@ -581,7 +581,11 @@
                     </div>
                     <div class="form-group">
                         <label for="setting-id">Device ID</label>
-                        <input type="text" id="setting-id" class="form-input" value="esp32_001">
+                        <input type="text" id="setting-id" class="form-input" value="simulator_001">
+                    </div>
+                    <div class="form-group">
+                        <label for="setting-lot-id">Lot ID (parkovka raqami)</label>
+                        <input type="number" id="setting-lot-id" class="form-input" value="1" min="1">
                     </div>
                     <div class="form-group" style="justify-content: flex-end;">
                         <div class="toggle-row" style="padding-bottom: 0.5rem;">
@@ -893,6 +897,7 @@
         // Hujjatni yig'ish (Payload yasash)
         function buildPayload() {
             const deviceId = document.getElementById('setting-id').value;
+            const lotId = parseInt(document.getElementById('setting-lot-id').value) || null;
             const sensors = [];
 
             slotConfigs.forEach(num => {
@@ -915,10 +920,12 @@
                 });
             });
 
-            return {
+            const payload = {
                 device_id: deviceId,
                 sensors: sensors
             };
+            if (lotId) payload.lot_id = lotId;
+            return payload;
         }
 
         // Ma'lumotlarni yuborish (POST HTTP)
@@ -984,30 +991,33 @@
 
         // Simulyator funksiyalari
         function runSimulationStep() {
-            // Har safar 1 yoki 2 ta tasodifiy slotni tanlab o'zgartiradi
-            const numChanges = Math.floor(Math.random() * 2) + 1;
-            
-            for (let i = 0; i < numChanges; i++) {
-                const randomSlot = slotConfigs[Math.floor(Math.random() * slotConfigs.length)];
-                const occ = document.getElementById(`slot-occ-${randomSlot}`);
-                const timeout = document.getElementById(`slot-time-${randomSlot}`);
-                const slider = document.getElementById(`slot-dist-${randomSlot}`);
+            // Faqat hozirgi holatdagi datalarni yuboradi
+            // Occupied/Free ni foydalanuvchi o'zi boshqaradi
+            // Masofa qiymatiga kichik tebranish qo'shadi (real datchikdek)
+            slotConfigs.forEach(num => {
+                const occ = document.getElementById(`slot-occ-${num}`);
+                const timeout = document.getElementById(`slot-time-${num}`);
+                const slider = document.getElementById(`slot-dist-${num}`);
 
-                // Timeout o'chirilgan bo'lishini ta'minlash
-                timeout.checked = false;
+                if (timeout.checked) return; // o'chirilgan datchikni o'tkazib yuborish
 
-                // Holatni o'zgartiramiz
-                occ.checked = !occ.checked;
-                if (occ.checked) {
-                    slider.value = (Math.random() * 8 + 2).toFixed(1); // 2 - 10 cm orasi
+                // Hozirgi masofaga kichik tebranish (+/- 1.5 cm)
+                const current = parseFloat(slider.value);
+                const jitter = (Math.random() - 0.5) * 3; // -1.5 dan +1.5 gacha
+                const newVal = Math.min(150, Math.max(2, current + jitter));
+                slider.value = newVal.toFixed(1);
+
+                // Masofa threshold bo'yicha occupied/free ni yangilash
+                if (newVal < THRESHOLD) {
+                    occ.checked = true;
                 } else {
-                    slider.value = (Math.random() * 30 + 120).toFixed(1); // 120 - 150 cm orasi
+                    occ.checked = false;
                 }
-                
-                updateSlotUI(randomSlot);
-            }
 
-            // Simulyatsiyada har doim yuboradi
+                updateSlotUI(num);
+            });
+
+            // Har doim yuboradi
             sendSensorData();
         }
 
